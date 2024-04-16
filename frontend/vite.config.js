@@ -7,4 +7,12 @@ export default defineConfig({
 	server: {
 		host: "127.0.0.1",
 	},
+	resolve: {
+		alias: {
+			src: "/src",
+			components: "/src/components",
+			assets: "/src/assets",
+			lib: "/src/lib",
+		},
+	},
 });
