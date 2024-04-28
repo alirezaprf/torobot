@@ -4,7 +4,7 @@ from fastapi import (APIRouter, Depends, status,
 from models.user import UserModel
 from users.api.auth import getUser
 from bson import ObjectId
-from utils.api_utils import SUCCESS_DICT
+from utils.api.api_utils import SUCCESS_DICT
 
 
 snapp_market_routes = APIRouter(prefix="/snappmarket", tags=["🐍 Snapp Market🐍 "]
@@ -23,11 +23,11 @@ def createMarkets(user: UserModel = Depends(getUser)):
 
 @snapp_market_routes.delete("/market")
 def deleteMarkets(id: str = Query(description="Object id of shop"), user: UserModel = Depends(getUser)):
-    # try:
-    #     id = ObjectId(id)
-    # except:
-    #     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
-    #                         detail="bad ObjectId")
+    try:
+        id = ObjectId(id)
+    except:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="bad ObjectId")
 
     # result = db_wc_shop.delete_shop(id)
     # if result:
