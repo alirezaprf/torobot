@@ -2,12 +2,13 @@ from typing import List
 from fastapi import (APIRouter, Depends, status,
                      HTTPException, Query, BackgroundTasks)
 
-from models.snapp_market import SnappMarketPanel, SnappMarketPanelCreate
+from models.snapp_market import SnappMarketPanel, SnappMarketPanelCreate, SnappMarketProduct
 from models.user import UserModel
 from users.api.auth import getUser
 from bson import ObjectId
 from utils.api.api_utils import SUCCESS_DICT
 import db.snapp_shop as db_snap
+from snapp_shop.core.snapp_api import SnappApiV1
 
 
 snapp_market_routes = APIRouter(prefix="/snappmarket", tags=["🐍 Snapp Market🐍 "]
@@ -67,3 +68,25 @@ def deleteMarkets(panel_id: str = Query(description="Object id of snapp panel"),
         }
 
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+
+
+# ---------------------------------------------------------------------------- #
+#                              🔙🤔BACKGROUND🔙🤔                              #
+# ---------------------------------------------------------------------------- #
+
+def get_panel_products(panel_id: ObjectId):
+    panel = db_snap.get_snap_panel(panel_id)
+    if panel:
+        panel = SnappMarketPanel(**panel)
+    else:
+        return
+
+    sapi = SnappApiV1(panel.username, panel.password)
+    raw_products = sapi.get_all_products()
+
+    products: List[SnappMarketProduct] = []
+    for p in raw_products:
+        sp = SnappMarketProduct(user_id=panel.user_id, panel_id=panel.id, product_data=p, pid=p['id'])
+        products.append(sp)
+
+    db_snap.insert_many_products(products)
