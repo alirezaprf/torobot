@@ -1,84 +1,72 @@
 
 
-# from models.snapp_market import SnappMarket
-# from db import create_unique_index, get_collection
-# from bson import ObjectId
-
-# user_markets = get_collection("user_snapp_markets")
-# create_unique_index(user_online_shops, ["domain"])
+from typing import List
+from models.snapp_market import SnappMarketPanel, SnappMarketProduct
+from db import create_unique_index, get_collection
+from bson import ObjectId
 
 
-# def get_user_shops(user_id: ObjectId | str):
-#     user_id = str(user_id)
-#     return user_online_shops.find({
-#         "user_id": user_id
-#     })
+# ---------------------------------------------------------------------------- #
+#                               USER_SNAPP_MARKET                              #
+# ---------------------------------------------------------------------------- #
+
+# ---------------------------------- ERRORS ---------------------------------- #
+SNAPP_MARKET_SELLER_EXISTS = Exception("این پنل اسنپ قبلا ثبت شده است")
+
+# -------------------------------- COLLECTION -------------------------------- #
+user_snapp_markets = get_collection("user_snapp_markets")
+create_unique_index(user_snapp_markets, ["username"])
 
 
-# def get_shop(shop_id: ObjectId | str):
-#     shop_id = ObjectId(shop_id)
-#     return user_online_shops.find_one({
-#         "_id": shop_id
-#     })
+def get_user_snaps(user_id: ObjectId | str):
+    user_id = str(user_id)
+    return user_snapp_markets.find({
+        "user_id": user_id
+    })
 
 
-# def insert_new_shop(wc: WoocommerceShopModel):
-#     query = {"domain": wc.domain}
-#     found = user_online_shops.find_one(query)
-#     if found:
-#         return SHOP_DOMAIN_EXISTS
-
-#     inserted = user_online_shops.insert_one(
-#         wc.model_dump()
-#     )
-#     return inserted.inserted_id
+def get_snap(shop_id: ObjectId | str):
+    shop_id = ObjectId(shop_id)
+    return user_snapp_markets.find_one({
+        "_id": shop_id
+    })
 
 
-# def validated_shop(shop_id: ObjectId | str):
-#     shop_id = ObjectId(shop_id)
-#     return user_online_shops.update_one({"_id": shop_id},
-#                                         {
-#                                             "$set": {"validated": 1}
-#     })
+def insert_new_shop(sm: SnappMarketPanel):
+    query = {"username": sm.username}
+    found = user_snapp_markets.find_one(query)
+    if found:
+        return SNAPP_MARKET_SELLER_EXISTS
 
-# def invalidated_shop(shop_id: ObjectId | str):
-#     shop_id = ObjectId(shop_id)
-#     return user_online_shops.update_one({"_id": shop_id},
-#                                         {
-#                                             "$set": {"validated": -1}
-#     })
+    inserted = user_snapp_markets.insert_one(
+        sm.model_dump()
+    )
+    return inserted.inserted_id
 
 
-# def delete_shop(shop_id: ObjectId | str):
-#     shop_id = ObjectId(shop_id)
-#     return user_online_shops.delete_one({
-#         "_id": shop_id
-#     })
+def delete_shop(shop_id: ObjectId | str):
+    shop_id = ObjectId(shop_id)
+    return user_snapp_markets.delete_one({
+        "_id": shop_id
+    })
 
 
+# ---------------------------------------------------------------------------- #
+#                             SNAPP_MARKET_PRODUCTS                            #
+# ---------------------------------------------------------------------------- #
+snapp_market_products = get_collection("snapp_market_products")
+create_unique_index(user_snapp_markets, ["panel_id", "pid"])
 
-# # def insert_new_torob_page(utp: UserTorobPage):
 
-# #     query = {"torob_page_id": utp.torob_page_id}
-# #     result = USER_TOROB_PAGES_COLLECTION.find_one(query)
+def get_panel_products(panel_id: ObjectId | str):
+    panel_id = str(panel_id)
+    return snapp_market_products.find({
+        "panel_id": panel_id
+    })
 
-# #     # ---------------------------------------------------------------------------- #
-# #     #                                    ERRORS                                    #
-# #     # ---------------------------------------------------------------------------- #
-# #     if result:
-# #         page = UserTorobPage(result)
-# #         if page.user_id == utp.user_id:
-# #             return errors.USER_TOROB_PAGE_DUPLICATE
-# #         else:
-# #             if page.verified:
-# #                 return errors.VERIFIED_TOROB_PAGE_EXISTS
-# #             else:
-# #                 return errors.UNVERIFIED_TOROB_PAGE_EXISTS
 
-# #     # ---------------------------------------------------------------------------- #
-# #     #                                    INSERT                                    #
-# #     # ---------------------------------------------------------------------------- #
-# #     new_page = utp
-# #     result = USER_TOROB_PAGES_COLLECTION.insert_one(new_page.model_dump())
+def insert_many_products(products: List[SnappMarketPanel]):
 
-# #     return None
+    return snapp_market_products.insert_many(
+        [p.model_dump() for p in products]
+    )
