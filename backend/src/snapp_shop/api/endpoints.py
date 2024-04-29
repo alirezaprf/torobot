@@ -1,39 +1,69 @@
+from typing import List
 from fastapi import (APIRouter, Depends, status,
                      HTTPException, Query, BackgroundTasks)
 
+from models.snapp_market import SnappMarketPanel, SnappMarketPanelCreate
 from models.user import UserModel
 from users.api.auth import getUser
 from bson import ObjectId
 from utils.api.api_utils import SUCCESS_DICT
+import db.snapp_shop as db_snap
 
 
 snapp_market_routes = APIRouter(prefix="/snappmarket", tags=["🐍 Snapp Market🐍 "]
                                 )
 
 
-@snapp_market_routes.get("/markets")
-def getMarkets(user: UserModel = Depends(getUser)):
-    pass
+@snapp_market_routes.get("/panels")
+def getPanels(user: UserModel = Depends(getUser)):
+    # TODO -  add response type
+    return db_snap.get_user_snap_panels(user.id)
 
 
-@snapp_market_routes.post("/market")
-def createMarkets(user: UserModel = Depends(getUser)):
-    pass
+@snapp_market_routes.get("/panel")
+def getPanel(panel_id: str = Query(description="Object id of panel"),  user: UserModel = Depends(getUser)):
+    # TODO -  add response type
+    return db_snap.get_snap_panel(panel_id)
 
 
-@snapp_market_routes.delete("/market")
-def deleteMarkets(id: str = Query(description="Object id of shop"), user: UserModel = Depends(getUser)):
+@snapp_market_routes.post("/panel")
+def createPanel(sm: SnappMarketPanelCreate,
+                bt: BackgroundTasks,
+                user: UserModel = Depends(getUser)):
+
+    inserted_id = db_snap.insert_new_panel(
+        SnappMarketPanel(
+            user_id=user.id,
+            **sm.model_dump()
+        )
+    )
+    if inserted_id == db_snap.SNAPP_MARKET_SELLER_EXISTS:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail=str(db_snap.SNAPP_MARKET_SELLER_EXISTS))
+
+    # bt.add_task(
+    #     validate_wc_shop, inserted_id, wc, load_products=True
+    # )
+
+    return {
+        "message": "successful",
+        "panel_id": str(inserted_id)
+    }
+
+
+@snapp_market_routes.delete("/panel")
+def deleteMarkets(panel_id: str = Query(description="Object id of snapp panel"), user: UserModel = Depends(getUser)):
     try:
-        id = ObjectId(id)
+        panel_id = ObjectId(panel_id)
     except:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                             detail="bad ObjectId")
 
-    # result = db_wc_shop.delete_shop(id)
-    # if result:
-    #     return {
-    #         **SUCCESS_DICT,
-    #         "deleted_count" : result.deleted_count
-    #     }
+    result = db_snap.delete_shop(panel_id)
+    if result:
+        return {
+            **SUCCESS_DICT,
+            "deleted_count": result.deleted_count
+        }
 
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)

@@ -18,21 +18,21 @@ user_snapp_markets = get_collection("user_snapp_markets")
 create_unique_index(user_snapp_markets, ["username"])
 
 
-def get_user_snaps(user_id: ObjectId | str):
+def get_user_snap_panels(user_id: ObjectId | str):
     user_id = str(user_id)
     return user_snapp_markets.find({
         "user_id": user_id
     })
 
 
-def get_snap(shop_id: ObjectId | str):
-    shop_id = ObjectId(shop_id)
+def get_snap_panel(panel_id: ObjectId | str):
+    panel_id = ObjectId(panel_id)
     return user_snapp_markets.find_one({
-        "_id": shop_id
+        "_id": panel_id
     })
 
 
-def insert_new_shop(sm: SnappMarketPanel):
+def insert_new_panel(sm: SnappMarketPanel):
     query = {"username": sm.username}
     found = user_snapp_markets.find_one(query)
     if found:
@@ -44,10 +44,10 @@ def insert_new_shop(sm: SnappMarketPanel):
     return inserted.inserted_id
 
 
-def delete_shop(shop_id: ObjectId | str):
-    shop_id = ObjectId(shop_id)
+def delete_panel(panel_id: ObjectId | str):
+    panel_id = ObjectId(panel_id)
     return user_snapp_markets.delete_one({
-        "_id": shop_id
+        "_id": panel_id
     })
 
 

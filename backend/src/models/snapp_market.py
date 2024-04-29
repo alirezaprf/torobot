@@ -9,6 +9,11 @@ class SnappMarketPanel(MyBaseModel):
     username: str
     password: str
     user_id: ObjectIdField
+    #TODO -  add panel info here
+class SnappMarketPanelCreate(MyBaseModel):
+    username: str
+    password: str
+
 
 
 class SnappMarketProduct(MyBaseModel):
