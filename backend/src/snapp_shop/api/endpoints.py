@@ -42,9 +42,9 @@ def createPanel(sm: SnappMarketPanelCreate,
         raise HTTPException(status_code=status.HTTP_409_CONFLICT,
                             detail=str(db_snap.SNAPP_MARKET_SELLER_EXISTS))
 
-    # bt.add_task(
-    #     validate_wc_shop, inserted_id, wc, load_products=True
-    # )
+    bt.add_task(
+        get_panel_products, inserted_id
+    )
 
     return {
         "message": "successful",
