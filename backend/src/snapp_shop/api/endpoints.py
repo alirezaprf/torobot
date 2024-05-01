@@ -53,15 +53,15 @@ def createPanel(sm: SnappMarketPanelCreate,
 
 
 @snapp_market_routes.delete("/panel")
-def deleteMarkets(panel_id: str = Query(description="Object id of snapp panel"), user: UserModel = Depends(getUser)):
+def deletePanel(panel_id: str = Query(description="Object id of snapp panel"), user: UserModel = Depends(getUser)):
     try:
         panel_id = ObjectId(panel_id)
     except:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                             detail="bad ObjectId")
 
-    result = db_snap.delete_shop(panel_id)
-    if result:
+    result = db_snap.delete_panel(panel_id)
+    if result and result.deleted_count:
         return {
             **SUCCESS_DICT,
             "deleted_count": result.deleted_count
@@ -90,3 +90,4 @@ def get_panel_products(panel_id: ObjectId):
         products.append(sp)
 
     db_snap.insert_many_products(products)
+    print(f"Snapp produts of {panel.username} inserted")
