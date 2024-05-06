@@ -2,7 +2,7 @@ from typing import List
 from fastapi import (APIRouter, Depends, status,
                      HTTPException, Query, BackgroundTasks)
 
-from models.snapp_market import SnappMarketPanel, SnappMarketPanelCreate, SnappMarketProduct
+from models.snapp_market import SnappMarketPanel, SnappMarketPanelCreate, SnappMarketProduct, SnappMarketProductUpdate
 from models.user import UserModel
 from users.api.auth import getUser
 from bson import ObjectId
@@ -16,7 +16,7 @@ snapp_market_routes = APIRouter(prefix="/snappmarket", tags=["🐍 Snapp Market�
 
 
 @snapp_market_routes.get("/panels")
-def getPanels(user: UserModel = Depends(getUser)):
+def getPanels(user: UserModel = Depends(getUser)) -> List[SnappMarketPanel]:
     # TODO -  add response type
     return db_snap.get_user_snap_panels(user.id)
 
@@ -43,7 +43,7 @@ def createPanel(sm: SnappMarketPanelCreate,
                             detail=str(db_snap.SNAPP_MARKET_SELLER_EXISTS))
 
     bt.add_task(
-        get_panel_products, inserted_id
+        extract_panel_products, inserted_id
     )
 
     return {
@@ -70,11 +70,31 @@ def deletePanel(panel_id: str = Query(description="Object id of snapp panel"), u
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
 
 
+@snapp_market_routes.get('/products')
+def get_panel_products(
+        panel_id: str = Query(description="Object id of snapp panel"),
+        user: UserModel = Depends(getUser)) -> List[SnappMarketProduct]:
+    return db_snap.get_panel_products(panel_id)
+
+
+@snapp_market_routes.patch('/product')
+def update_product(
+        update_data: SnappMarketProductUpdate,
+        panel_id: str = Query(description="Object id of snapp panel"),
+        pid: str = Query(...),
+        user: UserModel = Depends(getUser)):
+    modified =  db_snap.update_product(panel_id, pid, update_data)
+    return {
+        "modified" : int(modified),
+        **SUCCESS_DICT
+    }
+
+
 # ---------------------------------------------------------------------------- #
 #                              🔙🤔BACKGROUND🔙🤔                              #
 # ---------------------------------------------------------------------------- #
 
-def get_panel_products(panel_id: ObjectId):
+def extract_panel_products(panel_id: ObjectId):
     panel = db_snap.get_snap_panel(panel_id)
     if panel:
         panel = SnappMarketPanel(**panel)

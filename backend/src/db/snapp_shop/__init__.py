@@ -1,7 +1,7 @@
 
 
 from typing import List
-from models.snapp_market import SnappMarketPanel, SnappMarketProduct
+from models.snapp_market import SnappMarketPanel, SnappMarketProduct, SnappMarketProductUpdate
 from db import create_unique_index, get_collection
 from bson import ObjectId
 
@@ -70,3 +70,15 @@ def insert_many_products(products: List[SnappMarketPanel]):
     return snapp_market_products.insert_many(
         [p.model_dump() for p in products]
     )
+
+
+def update_product(panel_id: ObjectId | str, pid: str, update_data: SnappMarketProductUpdate) -> int:
+    panel_id = str(panel_id)
+    update_dict = update_data.model_dump(exclude_none=True)
+    if not len(update_dict):
+        return 0
+    return snapp_market_products.update_one({
+        "pid": pid, "panel_id": panel_id
+    }, {
+        '$set': update_dict
+    }).modified_count
