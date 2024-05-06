@@ -73,8 +73,9 @@ def deletePanel(panel_id: str = Query(description="Object id of snapp panel"), u
 @snapp_market_routes.get('/products')
 def get_panel_products(
         panel_id: str = Query(description="Object id of snapp panel"),
+        page_size: int = Query(20), page_number: int = Query(1),
         user: UserModel = Depends(getUser)) -> List[SnappMarketProduct]:
-    return db_snap.get_panel_products(panel_id)
+    return db_snap.get_panel_products(panel_id, page_size, page_number)
 
 
 @snapp_market_routes.patch('/product')
@@ -83,9 +84,9 @@ def update_product(
         panel_id: str = Query(description="Object id of snapp panel"),
         pid: str = Query(...),
         user: UserModel = Depends(getUser)):
-    modified =  db_snap.update_product(panel_id, pid, update_data)
+    modified = db_snap.update_product(panel_id, pid, update_data)
     return {
-        "modified" : int(modified),
+        "modified": int(modified),
         **SUCCESS_DICT
     }
 

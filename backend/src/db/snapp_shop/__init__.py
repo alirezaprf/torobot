@@ -58,11 +58,15 @@ snapp_market_products = get_collection("snapp_market_products")
 create_unique_index(user_snapp_markets, ["panel_id", "pid"])
 
 
-def get_panel_products(panel_id: ObjectId | str):
+def get_panel_products(panel_id: ObjectId | str, page_size:int, page_number:int):
+
     panel_id = str(panel_id)
+
+    skip = (page_number - 1) * page_size
+
     return snapp_market_products.find({
         "panel_id": panel_id
-    })
+    }).skip(skip).limit(page_size)
 
 
 def insert_many_products(products: List[SnappMarketPanel]):
