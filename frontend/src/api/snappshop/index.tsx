@@ -1,26 +1,48 @@
 import axios from "axios";
 import Cookies from "js-cookie"; // Import js-cookie
+import { BASE } from "..";
 
-const fetchProducts = async (panel_id) => {
+const PANELS_ENDPOINT = BASE + "/api/v1/snappmarket/panels";
+const PRODUCTS_ENDPOINT = BASE + "/api/v1/snappmarket/products";
+
+const fetchProducts = async () => {
 	try {
-		console.log("request");
-		const response = await axios.get("/api/v1/snappmarket/products", {
+		const panels = await fetchPanels();
+		console.log("panels " , panels)
+		const panel_id = panels[0]._id;
+
+		const response = await axios.get(PRODUCTS_ENDPOINT, {
 			params: {
-				panel_id: panel_id,
+				panel_id: panel_id, page_size : 999
 			},
-			headers:{
-                Authorization : Cookies.get("Authorization")
-            },
+			headers: {
+				Authorization: Cookies.get("Authorization"),
+			},
 		});
-        
+
 		const data = response.data;
 		return {
-			cols: Object.keys(data[0].product_data),
-			rows: data.map(i => i.product_data),
+			cols: Object.keys(data[0]),
+			rows: data.map((i) => i),
 		};
 	} catch (error) {
 		throw error;
 	}
 };
 
-export { fetchProducts };
+const fetchPanels = async () => {
+	try {
+		const response = await axios.get(PANELS_ENDPOINT, {
+			headers: {
+				Authorization: Cookies.get("Authorization"),
+			},
+		});
+
+		const data = response.data;
+		return data;
+	} catch (error) {
+		throw error;
+	}
+};
+
+export { fetchProducts, fetchPanels };
