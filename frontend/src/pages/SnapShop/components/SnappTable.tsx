@@ -32,7 +32,15 @@ const columns = [
 	{
 		field: "pid",
 		headerName: "شناسه",
+		
 	},
+	
+	{
+		field: "product_data.product_number",
+		headerName: "کد محصول",
+		
+	},
+
 	{
 		field: "product_data.title",
 		headerName: "نام",
@@ -101,6 +109,7 @@ const GridExample: React.FC<CustomTableProps> = () => {
 				enableRtl={true}
 				rowData={data.rows}
 				columnDefs={columns}
+				enableCellTextSelection = {true}
 			/>
 		</div>
 	);
