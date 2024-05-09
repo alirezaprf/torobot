@@ -1,4 +1,4 @@
-from datetime import datetime as dt, UTC
+from datetime import datetime as dt
 from pydantic import BaseModel
 from bson import ObjectId
 from typing import Any
