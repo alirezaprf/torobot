@@ -111,4 +111,4 @@ def extract_panel_products(panel_id: ObjectId):
         products.append(sp)
 
     db_snap.insert_many_products(products)
-    print(f"Snapp produts of {panel.username} inserted")
+    print(f"Snapp produts ({len(products)}) of {panel.username} inserted")

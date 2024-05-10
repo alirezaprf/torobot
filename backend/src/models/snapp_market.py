@@ -22,8 +22,8 @@ class SnappMarketProduct(MyBaseModel):
     user_id: ObjectIdField
     panel_id: ObjectIdField
     pid : str
-    min_price : float = None
-    max_price : float = None
+    min_price : Optional[float] = None
+    max_price : Optional[float] = None
 
 class SnappMarketProductUpdate(MyBaseModel):
     min_price : float = None
