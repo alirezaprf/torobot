@@ -1,17 +1,38 @@
 {
-	"compilerOptions": {
-		"module": "commonjs",
-		"target": "ES2020",
-		"jsx": "react",
-		"allowSyntheticDefaultImports": true,
-		"baseUrl": ".",
-		"paths": {
-			"src/*": ["./src/*"],
-			"components/*": ["./src/components/*"],
-			"assets": ["./src/assets/*"],
-			"lib": ["./src/lib/*"]
-		}
-	},
-	"exclude": ["node_modules", "dist", ".next", ".cache", "bundles", "out"],
-	"include": ["pages/**/*", "src/**/*" , "src/*"]
+  "compilerOptions": {
+    "module": "ESNext",
+    "target": "ES2020",
+    "jsx": "react",
+    "allowSyntheticDefaultImports": true,
+    "baseUrl": ".",
+    "paths": {
+      "src/*": [
+        "./src/*"
+      ],
+      "components/*": [
+        "./src/components/*"
+      ],
+      "assets": [
+        "./src/assets/*"
+      ],
+      "lib": [
+        "./src/lib/*"
+      ]
+    },
+    "moduleResolution": "Bundler",
+    "skipLibCheck": true
+  },
+  "exclude": [
+    "node_modules",
+    "dist",
+    ".next",
+    ".cache",
+    "bundles",
+    "out"
+  ],
+  "include": [
+    "pages/**/*",
+    "src/**/*",
+    "src/*"
+  ]
 }

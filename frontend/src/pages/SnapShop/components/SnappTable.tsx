@@ -1,143 +1,107 @@
-import React, { useContext, useState } from "react";
-import { useTheme } from "@mui/material";
-import { AgGridReact, AgGridReactProps } from "ag-grid-react"; // React Data Grid Component
-import { useQuery } from "react-query";
-import { fetchProducts, updateProduct } from "src/api/snappshop";
+import React, { useMemo, useRef } from "react";
+import { AgGridReact } from "ag-grid-react";
+import { ColDef } from "ag-grid-community";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { fetchProducts, updateProduct, Product } from "src/api/snappshop";
 import LogoRenderer from "src/components/AgTable/LogoRenderer";
 import { enqueueSnackbar, SnackbarProvider } from "notistack";
+import { isAxiosError } from "axios";
 
-import "ag-grid-community/styles/ag-grid.css"; // Mandatory CSS required by the grid
-import "ag-grid-community/styles/ag-theme-quartz.css"; // Optional Theme applied to the grid
+import "ag-grid-community/styles/ag-grid.css";
+import "ag-grid-community/styles/ag-theme-quartz.css";
 
-/* -------------------------------------------------------------------------- */
-// import { ColDef } from "ag-grid-community";
-// import axios from "axios";
-// import AuthContext from "src/context/auth/AuthContext";
-
-/* -------------------------------------------------------------------------- */
-
-interface CustomTableProps extends AgGridReactProps {
-	// Add any additional props specific to your custom table component
-}
-const gridOptions = {
-	rowHeight: 50,
-
-	// other grid options ...
-};
-const columns = [
-	{
-		field: "product_data.thumbnail",
-		headerName: "",
-		cellRenderer: LogoRenderer,
-		cellClass: "logoCell",
-	},
-
-	{
-		field: "pid",
-		headerName: "شناسه",
-	},
-
-	{
-		field: "product_data.product_number",
-		headerName: "کد محصول",
-	},
-
-	{
-		field: "product_data.title",
-		headerName: "نام",
-	},
-	{
-		field: "min_price",
-		headerName: "کمترین قیمت",
-		editable: true,
-		cellEditor: "agNumberCellEditor",
-		cellEditorParams: {
-			min: 0,
-		},
-	},
-
-	{
-		field: "max_price",
-		headerName: "بیشترین قیمت",
-		editable: true,
-		cellEditor: "agNumberCellEditor",
-		cellEditorParams: {
-			min: 0,
-		},
-	},
-];
-
-const GridExample: React.FC<CustomTableProps> = () => {
-	const pagination = true;
-
-	// const panel_id = "demo-panel"
-
-	const theme = useTheme();
-	const tableTheme =
-		theme.palette.mode == "dark" ? "ag-theme-quartz-dark" : "ag-theme-quartz";
-
-	const { isLoading, isError, data, error } = useQuery(
-		["data"],
-		() => fetchProducts(),
-		{
-			retry: 1,
-		}
+const SnappTable = ({ fa, search }: { fa: boolean; search: string }) => {
+	const client = useQueryClient();
+	const saving = useRef(false);
+	const { isLoading, isError, data, refetch } = useQuery(
+		["data"], fetchProducts, { retry: 1, refetchOnWindowFocus: false }
 	);
 
-	if (isLoading) {
-		return <div>Loading...</div>;
-	}
+	const columns = useMemo<ColDef<Product>[]>(() => {
+		const price: ColDef<Product> = {
+			editable: () => !saving.current,
+			cellEditor: "agNumberCellEditor",
+			cellEditorParams: { min: 0, precision: 0 },
+			cellClass: "price",
+			headerClass: "priceHeading",
+			minWidth: 150,
+			flex: 1,
+			valueFormatter: p => p.value?.toLocaleString(fa ? "fa-IR" : "en-US"),
+		};
+		return [
+			{
+				field: "product_data.thumbnail",
+				headerName: "",
+				cellRenderer: LogoRenderer,
+				cellClass: "logoCell",
+				width: 64,
+				sortable: false,
+				resizable: false,
+			},
+			{
+				field: fa ? "product_data.title_fa" : "product_data.title",
+				headerName: fa ? "نام" : "Product",
+				minWidth: 238, flex: 1.8, cellClass: "title",
+			},
+			{
+				field: "pid",
+				headerName: fa ? "شناسه" : "ID",
+				width: 96, cellClass: "code",
+			},
+			{
+				field: "product_data.product_number",
+				headerName: fa ? "کد محصول" : "Product code",
+				width: 148, cellClass: "code",
+			},
+			{
+				...price, field: "min_price",
+				headerName: fa ? "کمترین قیمت" : "Min price",
+			},
+			{
+				...price, field: "max_price",
+				headerName: fa ? "بیشترین قیمت" : "Max price",
+			},
+		];
+	}, [fa]);
 
-	if (isError) {
-		if (error instanceof Error) {
-			console.log("error");
-			return <div>Error: {error.message}</div>;
-		}
-	}
+	if (isLoading) return <div>{fa ? "در حال بارگیری…" : "Loading…"}</div>;
+	if (isError || !data) return <button onClick={() => refetch()}>{fa ? "تلاش مجدد" : "Reload catalogue"}</button>;
 
-	const onCellValueChanged = (params) => {
-		const { data, colDef, newValue } = params;
-
-		console.log("Cell value changed:", data, colDef.field, newValue);
-		// Update your data or perform other actions based on the changed value
-	};
 	return (
-		// wrapping container with theme & size
-
-		<div
-			className={tableTheme} // applying the grid theme
-			style={{ height: 500 }} // the grid will fill the size of the parent container
-		>
-			<SnackbarProvider />
-			<AgGridReact
+		<div className="ag-theme-quartz">
+			<SnackbarProvider maxSnack={1} autoHideDuration={2600} />
+			<AgGridReact<Product>
 				rowHeight={60}
-				pagination={pagination}
-				enableRtl={true}
+				pagination={true}
+				paginationPageSize={6}
+				paginationPageSizeSelector={false}
+				enableRtl={fa}
+				localeText={fa ? {
+					page: "صفحه", to: "تا", of: "از", nextPage: "صفحه بعد",
+					lastPage: "صفحه آخر", previousPage: "صفحه قبل",
+					firstPage: "صفحه اول", noRowsToShow: "محصولی یافت نشد",
+				} : undefined}
+				quickFilterText={search}
 				rowData={data.rows}
 				columnDefs={columns}
+				getRowId={e => e.data.pid}
 				enableCellTextSelection={true}
-				onCellValueChanged={async (e) => {
-					console.log("change table", e);
-					if (e.type == "cellValueChanged") {
-						try {
-							const result = await updateProduct(
-								e.data.panel_id,
-								e.data.pid,
-								e.colDef.field,
-								e.value
-							);
-							if (result.status == 422) {
-								enqueueSnackbar("اطلاعات وارد شده صحیح نیست", {
-									variant: "warning",
-								});
-							}
-							enqueueSnackbar("تغییر یافت .", {
-								variant: "success",
-								transitionDuration: 100,
-							});
-						} catch (error) {
-							enqueueSnackbar("! مشکلی پیش آمد !", { variant: "error" });
-						}
+				readOnlyEdit={true}
+				onCellEditRequest={async (e) => {
+					if (saving.current || !e.colDef.field || e.newValue === e.oldValue) return;
+					saving.current = true;
+					try {
+						await updateProduct(e.data.panel_id, e.data.pid, e.colDef.field, e.newValue);
+						await client.invalidateQueries(["data"]);
+						enqueueSnackbar(fa ? "تغییر یافت." : "Price saved", { variant: "success" });
+					} catch (error) {
+						const invalid = isAxiosError(error) && error.response?.status === 422;
+						enqueueSnackbar(invalid
+							? (fa ? "محدوده قیمت نامعتبر است" : "Invalid price range. Check both prices.")
+							: (fa ? "ذخیره تأیید نشد" : "Save unconfirmed. Reload to check."),
+							{ variant: invalid ? "warning" : "error" });
+					} finally {
+						saving.current = false;
 					}
 				}}
 			/>
@@ -145,5 +109,4 @@ const GridExample: React.FC<CustomTableProps> = () => {
 	);
 };
 
-const SnappTable = GridExample;
 export default SnappTable;
